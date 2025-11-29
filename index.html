@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Project Screenshots — Slides</title>
+  <style>
+    :root{--bg:#0f1720;--card:#0b1220;--accent:#ffd166;--muted:#9aa3ad}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#090b0f 0%, #0f1720 100%);font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    .stage{max-width:1100px;margin:36px auto;padding:18px;background:rgba(255,255,255,0.02);border-radius:10px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;color:#e6eef6}
+    header h1{font-size:18px;margin:0}
+    .viewer{position:relative;background:#071018;border-radius:8px;overflow:hidden;padding:18px}
+    .slide{display:none;align-items:center;justify-content:center;min-height:520px}
+    .slide img{max-width:100%;max-height:76vh;border-radius:6px;box-shadow:0 6px 22px rgba(2,6,23,0.6)}
+    .slide.active{display:flex}
+    .controls{display:flex;gap:8px;align-items:center}
+    button{appearance:none;border:0;background:#0b1220;color:#e6eef6;padding:10px 12px;border-radius:8px;cursor:pointer}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+    .meta{color:var(--muted);font-size:13px}
+    .thumbs{display:flex;gap:8px;padding:14px;overflow-x:auto;margin-top:14px}
+    .thumb{flex:0 0 auto;width:140px;height:80px;border-radius:6px;overflow:hidden;cursor:pointer;opacity:0.65;border:2px solid transparent}
+    .thumb img{width:100%;height:100%;object-fit:cover}
+    .thumb.active{opacity:1;border-color:var(--accent)}
+    .caption{padding:10px 6px;color:#dbeafe;font-weight:600}
+    .footer{display:flex;justify-content:space-between;align-items:center;padding-top:12px}
+    .kbd{background:#0b1220;padding:6px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.03);font-size:12px}
+    @media (max-width:720px){.thumb{width:100px;height:60px}}
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <header>
+      <h1>Admin Panel — Slides</h1>
+      <div class="controls">
+        <div class="meta">Use ← → keys • Click thumbnails • Space to play/pause</div>
+        <button id="prev" class="btn-ghost">◀ Prev</button>
+        <button id="play">▶ Play</button>
+        <button id="next" class="btn-ghost">Next ▶</button>
+      </div>
+    </header>
+
+    <section class="viewer" id="viewer">
+      <!-- Slides will be injected by JS -->
+    </section>
+
+    <div class="thumbs" id="thumbs" aria-label="Thumbnails"></div>
+
+    <div class="footer">
+      <div class="caption" id="caption">Screenshot slideshow</div>
+      <div class="meta">Slides: <span id="index">0</span> / <span id="total">0</span></div>
+    </div>
+  </main>
+
+  <script>
+    // List of image paths (these refer to the files placed in the container)
+    const slides = [
+      '/mnt/data/Screenshot 2025-11-29 103444.png',
+      '/mnt/data/Screenshot 2025-11-29 155634.png',
+      '/mnt/data/Screenshot 2025-11-29 155643.png',
+      '/mnt/data/Screenshot 2025-11-29 155649.png',
+      '/mnt/data/Screenshot 2025-11-29 155655.png',
+      '/mnt/data/Screenshot 2025-11-29 155703.png',
+      '/mnt/data/Screenshot 2025-11-29 155711.png',
+      '/mnt/data/Screenshot 2025-11-29 155717.png',
+      '/mnt/data/Screenshot 2025-11-29 155726.png',
+      '/mnt/data/Screenshot 2025-11-29 155734.png'
+    ];
+
+    const viewer = document.getElementById('viewer');
+    const thumbs = document.getElementById('thumbs');
+    const caption = document.getElementById('caption');
+    const idxEl = document.getElementById('index');
+    const totalEl = document.getElementById('total');
+    let current = 0;
+    let playing = false;
+    let timer = null;
+
+    function createSlides(){
+      slides.forEach((src,i)=>{
+        const s = document.createElement('div');
+        s.className = 'slide';
+        s.dataset.index = i;
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = 'Slide ' + (i+1);
+        s.appendChild(img);
+        viewer.appendChild(s);
+
+        const t = document.createElement('button');
+        t.className = 'thumb';
+        t.dataset.index = i;
+        t.title = 'Slide ' + (i+1);
+        const ti = document.createElement('img');
+        ti.src = src;
+        ti.alt = 'Thumb ' + (i+1);
+        t.appendChild(ti);
+        t.addEventListener('click', ()=>goTo(i));
+        thumbs.appendChild(t);
+      });
+      totalEl.textContent = slides.length;
+    }
+
+    function updateUI(){
+      const allSlides = document.querySelectorAll('.slide');
+      const allThumbs = document.querySelectorAll('.thumb');
+      allSlides.forEach(s=>s.classList.remove('active'));
+      allThumbs.forEach(t=>t.classList.remove('active'));
+      const currentSlide = allSlides[current];
+      if(currentSlide) currentSlide.classList.add('active');
+      const currentThumb = allThumbs[current];
+      if(currentThumb) currentThumb.classList.add('active');
+      caption.textContent = `Slide ${current+1} — ${slides[current].split('/').pop()}`;
+      idxEl.textContent = current+1;
+      // ensure thumb visible
+      if(currentThumb) currentThumb.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+    }
+
+    function goTo(i){
+      current = (i + slides.length) % slides.length;
+      updateUI();
+    }
+
+    function next(){ goTo(current+1); }
+    function prev(){ goTo(current-1); }
+
+    function play(){
+      if(playing) return;
+      playing = true; document.getElementById('play').textContent = '⏸ Pause';
+      timer = setInterval(next, 3500);
+    }
+    function pause(){
+      playing = false; document.getElementById('play').textContent = '▶ Play';
+      clearInterval(timer); timer = null;
+    }
+    function togglePlay(){ playing ? pause() : play(); }
+
+    // keyboard
+    document.addEventListener('keydown', (e)=>{
+      if(e.code === 'ArrowRight') next();
+      if(e.code === 'ArrowLeft') prev();
+      if(e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    });
+
+    // wire buttons
+    document.getElementById('next').addEventListener('click', next);
+    document.getElementById('prev').addEventListener('click', prev);
+    document.getElementById('play').addEventListener('click', togglePlay);
+
+    // init
+    createSlides();
+    goTo(0);
+
+    // make images draggable=false to avoid accidental drag
+    document.querySelectorAll('img').forEach(i=>i.setAttribute('draggable','false'));
+  </script>
+</body>
+</html>
